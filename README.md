@@ -22,12 +22,13 @@ The first command prompts for your phone number, Telegram login code, and (if en
 ```bash
 tgfetch channels
 tgfetch files @channelname --limit 1000
+tgfetch files @channelname --sort oldest --limit 1000
 tgfetch files @channelname --search "linux"
 tgfetch download @channelname --ids 123 456 --output ./books
 tgfetch download @channelname --limit 1000 --output ./books
 ```
 
-`files` prints message ID, approximate size, filename, and caption. `download` without `--ids` downloads all media found in the most recent `--limit` messages. Use `files` first to inspect results. Private channels can be addressed by the numeric ID printed by `channels`.
+`files` prints the UTC post time, message ID, approximate size, filename, and caption. Results are newest first by default; use `--sort oldest` to reverse the order within the messages scanned. `download` without `--ids` downloads all media found in the most recent `--limit` messages. Use `files` first to inspect results. Private channels can be addressed by the numeric ID printed by `channels`.
 
 ## Notes
 

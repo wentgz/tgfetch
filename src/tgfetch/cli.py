@@ -5,8 +5,9 @@ import asyncio
 import os
 import re
 import sys
+from datetime import timezone
 from pathlib import Path
-from telethon import TelegramClient
+from telethon import TelegramClient, utils
 from telethon.errors import SessionPasswordNeededError
 
 
@@ -66,29 +67,33 @@ async def command_channels(c: TelegramClient, args) -> None:
         entity = dialog.entity
         if getattr(entity, "broadcast", False) or getattr(entity, "megagroup", False):
             username = f"@{entity.username}" if getattr(entity, "username", None) else "(private)"
-            print(f"{entity.id}\t{username}\t{dialog.name}")
+            print(f"{utils.get_peer_id(entity)}\t{username}\t{dialog.name}")
 
 
-async def matching_files(c: TelegramClient, channel: str, limit: int, query: str | None):
+async def matching_files(c: TelegramClient, channel: str, limit: int, query: str | None, sort: str):
     entity = await channel_entity(c, channel)
-    seen = 0
+    rows = []
     async for message in c.iter_messages(entity, limit=limit):
         if not message.media:
             continue
         name = nice_name(message)
         if query and query.casefold() not in (name + " " + (message.message or "")).casefold():
             continue
-        seen += 1
         size = getattr(getattr(message, "file", None), "size", None)
         size_text = f"{size / 1024 / 1024:.1f} MiB" if size is not None else "?"
         caption = " ".join((message.message or "").split())
-        print(f"{message.id}\t{size_text}\t{name}" + (f"\t{caption[:100]}" if caption else ""))
-    if seen == 0:
+        timestamp = message.date.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        rows.append((message, f"{timestamp}\t{message.id}\t{size_text}\t{name}" + (f"\t{caption[:100]}" if caption else "")))
+    if sort == "oldest":
+        rows.reverse()
+    for _, row in rows:
+        print(row)
+    if not rows:
         print("No matching media found in the scanned messages.")
 
 
 async def command_files(c: TelegramClient, args) -> None:
-    await matching_files(c, args.channel, args.limit, args.search)
+    await matching_files(c, args.channel, args.limit, args.search, args.sort)
 
 
 async def command_download(c: TelegramClient, args) -> None:
@@ -135,6 +140,7 @@ def parser() -> argparse.ArgumentParser:
     files.add_argument("channel", help="@username or numeric channel ID from `channels`")
     files.add_argument("--limit", type=int, default=500, help="messages to scan (default: 500)")
     files.add_argument("--search", help="filter by filename or caption text")
+    files.add_argument("--sort", choices=("newest", "oldest"), default="newest", help="order results by post time (default: newest)")
     dl = sub.add_parser("download", help="download media from a channel")
     dl.add_argument("channel", help="@username or numeric channel ID")
     dl.add_argument("--ids", type=int, nargs="+", help="specific message IDs; omit to download all media in scan")

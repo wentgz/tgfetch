@@ -1,0 +1,2 @@
+"""Telegram channel file fetcher."""
+

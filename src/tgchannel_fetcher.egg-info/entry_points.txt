@@ -1,0 +1,2 @@
+[console_scripts]
+tgfetch = tgfetch.cli:main

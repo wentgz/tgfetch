@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+src/tgchannel_fetcher.egg-info/PKG-INFO
+src/tgchannel_fetcher.egg-info/SOURCES.txt
+src/tgchannel_fetcher.egg-info/dependency_links.txt
+src/tgchannel_fetcher.egg-info/entry_points.txt
+src/tgchannel_fetcher.egg-info/requires.txt
+src/tgchannel_fetcher.egg-info/top_level.txt
+src/tgfetch/__init__.py
+src/tgfetch/cli.py

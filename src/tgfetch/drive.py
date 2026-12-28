@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from google.auth.transport.requests import Request
@@ -14,6 +15,7 @@ from .progress import show_progress
 
 
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
+FOLDER_MIME_TYPE = "application/vnd.google-apps.folder"
 
 
 def _json_env_or_file(env_name: str, path_env_name: str) -> dict | None:
@@ -73,6 +75,51 @@ class DriveUploader:
             token_path.parent.mkdir(parents=True, exist_ok=True)
             token_path.write_text(credentials.to_json(), encoding="utf-8")
         self.service = build("drive", "v3", credentials=credentials, cache_discovery=False)
+
+    @staticmethod
+    def _escape_query(value: str) -> str:
+        return value.replace("\\", "\\\\").replace("'", "\\'")
+
+    def get_or_create_folder(self, folder_path: str) -> str:
+        """Resolve a slash-separated folder path, creating missing components."""
+        parts = [part.strip() for part in folder_path.split("/") if part.strip()]
+        if not parts:
+            raise RuntimeError("Drive folder path cannot be empty")
+
+        parent_id = "root"
+        resolved_parts = []
+        for name in parts:
+            escaped_name = self._escape_query(name)
+            escaped_parent = self._escape_query(parent_id)
+            response = self.service.files().list(
+                q=(
+                    f"trashed = false and mimeType = '{FOLDER_MIME_TYPE}' "
+                    f"and name = '{escaped_name}' and '{escaped_parent}' in parents"
+                ),
+                spaces="drive",
+                pageSize=100,
+                orderBy="name",
+                fields="files(id,name)",
+            ).execute()
+            matches = response.get("files", [])
+            if matches:
+                parent_id = matches[0]["id"]
+                if len(matches) > 1:
+                    print(
+                        f"Multiple Drive folders named {name!r} found; using the first match.",
+                        file=sys.stderr,
+                    )
+                resolved_parts.append(name)
+                continue
+
+            created = self.service.files().create(
+                body={"name": name, "mimeType": FOLDER_MIME_TYPE, "parents": [parent_id]},
+                fields="id,name",
+            ).execute()
+            parent_id = created["id"]
+            resolved_parts.append(name)
+            print(f"Created Drive folder: {'/'.join(resolved_parts)}")
+        return parent_id
 
     def _already_uploaded(self, dedupe_key: str) -> bool:
         escaped = dedupe_key.replace("\\", "\\\\").replace("'", "\\'")

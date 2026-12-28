@@ -156,6 +156,9 @@ async def command_sync(c: TelegramClient, args) -> None:
     messages.sort(key=lambda message: message.id)
 
     uploader = DriveUploader()
+    folder_id = args.drive_folder_id
+    if args.drive_folder:
+        folder_id = uploader.get_or_create_folder(args.drive_folder)
     uploaded = 0
     processed = 0
     with tempfile.TemporaryDirectory(prefix="tgfetch-") as staging:
@@ -178,7 +181,7 @@ async def command_sync(c: TelegramClient, args) -> None:
                 result = uploader.upload(
                     str(downloaded),
                     name=name,
-                    folder_id=args.drive_folder_id,
+                    folder_id=folder_id,
                     dedupe_key=f"{channel_id}:{message.id}",
                 )
                 print(f"Drive {result}: {name}")
@@ -225,7 +228,12 @@ def parser() -> argparse.ArgumentParser:
     sync = sub.add_parser("sync", help="upload new channel media to Google Drive")
     sync.add_argument("channel", help="@username or numeric channel ID")
     sync.add_argument("--limit", type=int, default=500, help="messages to scan per run (default: 500)")
-    sync.add_argument("--drive-folder-id", help="Drive folder ID; omit to upload to My Drive root")
+    folder_group = sync.add_mutually_exclusive_group()
+    folder_group.add_argument("--drive-folder-id", help="upload to an existing Drive folder by ID")
+    folder_group.add_argument(
+        "--drive-folder",
+        help="Drive folder path; create missing folders automatically (for example: Books/Technology)",
+    )
     sync.add_argument("--state", default="~/.tgfetch/state.json", help="checkpoint JSON path")
     return p
 

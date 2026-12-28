@@ -63,13 +63,19 @@ tgfetch sync @channelname --limit 20 --state ~/.tgfetch/test-state.json
 
 Use a real channel username or the numeric ID from `tgfetch channels`; `@channelname` is an example. The command scans the newest messages, downloads new media to a temporary directory, and uploads each file to Drive. It prints progress bars for Telegram downloads and Drive uploads, then removes the temporary local files. By default, files go to the root of My Drive.
 
-To upload into a folder, pass its ID:
+To upload into a folder by name, pass a folder path. Missing folders are created automatically, including parent folders in a nested path:
+
+```bash
+tgfetch sync @channelname --drive-folder 'Books/Technology' --limit 20
+```
+
+The command reuses a matching folder when it can see it. To target a specific existing folder, pass its ID:
 
 ```bash
 tgfetch sync @channelname --drive-folder-id 'YOUR_FOLDER_ID' --limit 20
 ```
 
-The OAuth `drive.file` scope may not have access to a pre-existing folder. First test an upload to My Drive root; if a folder upload is denied, use an accessible folder or add a folder picker flow.
+Google's `drive.file` OAuth scope only exposes files created by this app or explicitly made accessible to it. If an existing folder is not visible under that scope, the tool cannot find or reuse it and may create a same-named folder; use `--drive-folder-id` for an accessible folder.
 
 The checkpoint defaults to `~/.tgfetch/state.json`. The first run processes media among the newest messages in the scan window; later runs process messages newer than the saved checkpoint. `--limit` is the number of messages scanned, not the number of files. Set it high enough to cover all messages posted between runs. Drive app properties provide a second duplicate check if upload succeeds but checkpoint writing is interrupted.
 

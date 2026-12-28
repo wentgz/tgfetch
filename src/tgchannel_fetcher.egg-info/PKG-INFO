@@ -4,3 +4,5 @@ Version: 0.1.0
 Summary: A small CLI to list and download media from Telegram channels you can access
 Requires-Python: >=3.10
 Requires-Dist: telethon<2,>=1.36
+Requires-Dist: google-api-python-client<3,>=2.150
+Requires-Dist: google-auth-oauthlib<2,>=1.2

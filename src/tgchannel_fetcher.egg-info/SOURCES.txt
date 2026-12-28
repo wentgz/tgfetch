@@ -8,3 +8,5 @@ src/tgchannel_fetcher.egg-info/requires.txt
 src/tgchannel_fetcher.egg-info/top_level.txt
 src/tgfetch/__init__.py
 src/tgfetch/cli.py
+src/tgfetch/drive.py
+src/tgfetch/progress.py

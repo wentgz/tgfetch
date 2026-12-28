@@ -7,7 +7,11 @@ name = "tgchannel-fetcher"
 version = "0.1.0"
 description = "A small CLI to list and download media from Telegram channels you can access"
 requires-python = ">=3.10"
-dependencies = ["telethon>=1.36,<2"]
+dependencies = [
+  "telethon>=1.36,<2",
+  "google-api-python-client>=2.150,<3",
+  "google-auth-oauthlib>=1.2,<2",
+]
 
 [project.scripts]
 tgfetch = "tgfetch.cli:main"
